@@ -6,5 +6,5 @@ __pycache__/
 data/raw/
 data/interim/
 .DS_Store
-models/
+/models/
 *.egg-info/
