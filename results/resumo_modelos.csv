@@ -1,0 +1,6 @@
+,precision,precision,recall,recall,f1,f1,pr_auc,pr_auc,fpr,fpr,tempo_fit_s,tempo_fit_s,tempo_score_s,tempo_score_s
+,mean,std,mean,std,mean,std,mean,std,mean,std,mean,std,mean,std
+modelo,,,,,,,,,,,,,,
+Autoencoder,0.2573,0.165,0.1086,0.0997,0.137,0.1103,0.2266,0.0748,0.0344,0.0205,0.9779,0.546,0.0013,0.0002
+Isolation Forest,0.3068,0.1867,0.128,0.1795,0.1523,0.1601,0.2752,0.1201,0.0287,0.0259,0.1068,0.006,0.0205,0.0029
+LOF,0.2372,0.1242,0.2226,0.1384,0.2181,0.1261,0.2314,0.0869,0.0755,0.0419,0.0576,0.0118,0.0503,0.0099

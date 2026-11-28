@@ -1,0 +1,13 @@
+modelo,atributos,precision,recall,f1,pr_auc,fpr,tempo_fit_s,tempo_score_s
+Autoencoder,completo,0.2573,0.1086,0.137,0.2266,0.0344,0.9779,0.0013
+Autoencoder,temporal,0.2343,0.1534,0.1668,0.2181,0.0506,0.8604,0.0011
+Autoencoder,temporal+chuva,0.2067,0.099,0.1193,0.2188,0.036,1.18,0.001
+Autoencoder,temporal+ref,0.255,0.1945,0.2015,0.2393,0.061,0.8098,0.0011
+Isolation Forest,completo,0.3068,0.128,0.1523,0.2752,0.0287,0.1068,0.0205
+Isolation Forest,temporal,0.3392,0.2053,0.2297,0.3058,0.0425,0.1085,0.0218
+Isolation Forest,temporal+chuva,0.2498,0.1056,0.1204,0.2488,0.0276,0.1059,0.0191
+Isolation Forest,temporal+ref,0.3555,0.2147,0.2373,0.3077,0.0457,0.1058,0.0221
+LOF,completo,0.2372,0.2226,0.2181,0.2314,0.0755,0.0576,0.0503
+LOF,temporal,0.2334,0.1595,0.1638,0.21,0.0681,0.0336,0.0278
+LOF,temporal+chuva,0.2286,0.1774,0.1821,0.218,0.0735,0.0387,0.0328
+LOF,temporal+ref,0.2466,0.1943,0.1958,0.2254,0.0684,0.05,0.0431

@@ -1,0 +1,49 @@
+modelo,atributos,tipo,recall_evento,pr_auc
+Autoencoder,completo,drift,0.2361,0.0897
+Autoencoder,completo,noise,0.4861,0.0973
+Autoencoder,completo,spike,0.9479,0.3577
+Autoencoder,completo,stuck,0.4028,0.1464
+Autoencoder,temporal,drift,0.2917,0.0843
+Autoencoder,temporal,noise,0.5,0.0877
+Autoencoder,temporal,spike,0.9271,0.1992
+Autoencoder,temporal,stuck,0.4722,0.1696
+Autoencoder,temporal+chuva,drift,0.1806,0.0881
+Autoencoder,temporal+chuva,noise,0.4306,0.085
+Autoencoder,temporal+chuva,spike,0.8056,0.2166
+Autoencoder,temporal+chuva,stuck,0.4028,0.1535
+Autoencoder,temporal+ref,drift,0.4444,0.0893
+Autoencoder,temporal+ref,noise,0.7778,0.1181
+Autoencoder,temporal+ref,spike,0.9688,0.3559
+Autoencoder,temporal+ref,stuck,0.5417,0.1558
+Isolation Forest,completo,drift,0.4306,0.1459
+Isolation Forest,completo,noise,0.6944,0.1545
+Isolation Forest,completo,spike,0.9757,0.4163
+Isolation Forest,completo,stuck,0.1806,0.0859
+Isolation Forest,temporal,drift,0.5556,0.1375
+Isolation Forest,temporal,noise,0.6944,0.1565
+Isolation Forest,temporal,spike,0.9861,0.4224
+Isolation Forest,temporal,stuck,0.5,0.1734
+Isolation Forest,temporal+chuva,drift,0.3056,0.1228
+Isolation Forest,temporal+chuva,noise,0.3056,0.1104
+Isolation Forest,temporal+chuva,spike,0.8542,0.2878
+Isolation Forest,temporal+chuva,stuck,0.1944,0.1123
+Isolation Forest,temporal+ref,drift,0.6806,0.1647
+Isolation Forest,temporal+ref,noise,0.8611,0.1995
+Isolation Forest,temporal+ref,spike,0.9965,0.4892
+Isolation Forest,temporal+ref,stuck,0.3333,0.0873
+LOF,completo,drift,0.6528,0.0946
+LOF,completo,noise,0.875,0.1137
+LOF,completo,spike,0.875,0.2698
+LOF,completo,stuck,0.5556,0.1436
+LOF,temporal,drift,0.4722,0.0907
+LOF,temporal,noise,0.7361,0.0737
+LOF,temporal,spike,0.6632,0.1397
+LOF,temporal,stuck,0.5556,0.1717
+LOF,temporal+chuva,drift,0.5417,0.0921
+LOF,temporal+chuva,noise,0.7361,0.0964
+LOF,temporal+chuva,spike,0.7292,0.182
+LOF,temporal+chuva,stuck,0.5833,0.1473
+LOF,temporal+ref,drift,0.4722,0.0895
+LOF,temporal+ref,noise,0.8889,0.0943
+LOF,temporal+ref,spike,0.816,0.2331
+LOF,temporal+ref,stuck,0.5694,0.1685
