@@ -34,7 +34,7 @@ app/dashboard.py    dashboard Streamlit
 scripts/            download e preparação dos dados
 tests/              testes (injeção, causalidade dos atributos, ausência de vazamento)
 results/            tabelas geradas pelos experimentos
-docs/               proposta, descrição do trabalho e relatório técnico
+docs/               relatório técnico
 ```
 
 ## Instalação
@@ -96,7 +96,6 @@ Detalhes, resultados e limitações: [`docs/relatorio_tecnico.md`](docs/relatori
 
 ## Fontes de dados
 - Defesa Civil RS — Rede Hidrometeorológica: <https://redehidrometeorologica.defesacivil.rs.gov.br/> · API: <https://sistemas.defesacivil.rs.gov.br/api-redehidrometeorologica>
-- Proposta original (ANA, SEMA/RS, SGB): [`docs/proposta_iot_hidrologia_guaiba.md`](docs/proposta_iot_hidrologia_guaiba.md)
 
 ## Limitações
 Ver a seção de limitações do relatório: janela de 3 meses, ausência de rótulos de falhas reais (validação por injeção sintética), cheias reais podem ser sinalizadas, e dados telemétricos da Defesa Civil não são homologados em todas as estações.

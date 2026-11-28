@@ -38,7 +38,7 @@ A solução **não prevê enchentes nem substitui sistemas oficiais de alerta**.
 
 ### 1.4 Diferenças em relação à proposta inicial
 
-A proposta (`docs/proposta_iot_hidrologia_guaiba.md`) previa ANA, SEMA/RS, SGB e Defesa Civil, PostgreSQL e MQTT como trabalho futuro. Na implementação:
+A proposta previa ANA, SEMA/RS, SGB e Defesa Civil, PostgreSQL e MQTT como trabalho futuro. Na implementação:
 
 | Proposta | Implementado | Motivo |
 |---|---|---|
@@ -313,7 +313,7 @@ Essas são **suspeitas, não confirmações de defeito**: sem verificação em c
 - **Um único limiar (quantil 99%)** e um único ponto de operação; não se avaliou o custo de falsos alarmes.
 - **Streaming simulado:** é um replay de dados históricos, não ingestão contínua; o assinante é mais lento que taxas altas de publicação.
 - **Reprodutibilidade dos números:** como a API só devolve os últimos 3 meses, uma nova execução usa outro período e produz números diferentes. Os Parquet e os resultados usados aqui estão versionados.
-- O estudo usa só a Defesa Civil RS; ANA/SEMA/SGB (previstas na proposta) ficaram de fora.
+- O estudo usa só a Defesa Civil RS.
 
 ### 5.3 Lições aprendidas
 
