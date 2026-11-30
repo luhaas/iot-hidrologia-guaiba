@@ -10,6 +10,9 @@ import plotly.graph_objects as go
 import plotly.express as px
 import streamlit as st
 
+from hidro.stream.config import DB_PATH
+from hidro.stream.store import ler_alertas, ler_leituras, ultima_execucao
+
 ROOT = Path(__file__).resolve().parents[1]
 PROC, RES = ROOT / "data" / "processed", ROOT / "results"
 st.set_page_config(page_title="Falhas em sensores hidrológicos - Guaíba", layout="wide")
@@ -100,24 +103,43 @@ with tab_qual:
                     width="stretch")
 
 with tab_live:
-    ev_file = PROC / "stream_eventos.jsonl"
-    st.write("Inicie `docker compose up -d`, `python -m hidro.stream.subscriber` e `python -m hidro.stream.publisher`.")
-    if st.button("Atualizar") or True:
-        if ev_file.exists() and ev_file.stat().st_size:
-            ev = pd.DataFrame([json.loads(l) for l in ev_file.read_text().splitlines() if l.strip()])
+    st.write("Suba a stack com `docker compose up -d` e dispare a demo com "
+             "`docker compose run --rm publisher` (ou rode assinante e publicador localmente, ver README).")
+    auto = st.toggle("Atualizar automaticamente (2 s)", value=True)
+
+    @st.fragment(run_every="2s" if auto else None)
+    def painel_tempo_real():
+        execucao = ultima_execucao(DB_PATH)
+        if execucao is not None:
+            lei, alr = ler_leituras(DB_PATH, execucao), ler_alertas(DB_PATH, execucao)
+            fonte = f"SQLite `{DB_PATH.name}` · execução {execucao}"
+        elif (PROC / "stream_eventos.jsonl").exists():  # demo gravada versionada (formato antigo)
+            ev = pd.DataFrame([json.loads(l) for l in (PROC / "stream_eventos.jsonl").read_text().splitlines() if l.strip()])
             lei = ev[ev["tipo"] == "leitura"]
-            a, b, c = st.columns(3)
-            a.metric("Leituras processadas", len(lei))
-            b.metric("Anomalias", int(lei["anomalia"].sum()) if len(lei) else 0)
-            c.metric("Alertas de comunicação", int((ev["tipo"] == "sem_comunicacao").sum()))
-            if len(lei):
-                sel = st.selectbox("Estação (ao vivo)", sorted(lei["estacao"].unique()))
-                g = lei[lei["estacao"] == sel]
-                fig = go.Figure()
-                fig.add_scatter(x=g["ts"], y=g["nivel"], mode="lines", name="nível")
-                an = g[g["anomalia"]]
-                fig.add_scatter(x=an["ts"], y=an["nivel"], mode="markers", name="anomalia", marker=dict(color="red", symbol="x", size=8))
-                st.plotly_chart(fig, width="stretch")
-            st.dataframe(ev[(ev["tipo"] == "sem_comunicacao") | (ev.get("anomalia") == True)].tail(50), width="stretch")
+            alr = pd.concat([lei[lei["anomalia"]].assign(tipo="anomalia"), ev[ev["tipo"] == "sem_comunicacao"]])
+            fonte = "arquivo stream_eventos.jsonl (demo gravada)"
         else:
             st.info("Nenhum evento ainda.")
+            return
+        st.caption(f"Fonte: {fonte}")
+        a, b, c = st.columns(3)
+        a.metric("Leituras processadas", len(lei))
+        b.metric("Anomalias", int(lei["anomalia"].sum()) if len(lei) else 0)
+        c.metric("Alertas de comunicação", int((alr["tipo"] == "sem_comunicacao").sum()))
+        if len(lei):
+            estacoes = sorted(lei["estacao"].unique())
+            com_alerta = [e for e in estacoes if e in set(alr["estacao"])]
+            sel = st.selectbox("Estação (ao vivo)", estacoes, format_func=lambda c: f"{c} · {nomes.get(c, '')}",
+                               index=estacoes.index(com_alerta[0]) if com_alerta else 0, key="estacao_live")
+            g = lei[lei["estacao"] == sel]
+            fig = go.Figure()
+            fig.add_scatter(x=g["ts"], y=g["nivel"], mode="lines", name="nível")
+            an = g[g["anomalia"]]
+            fig.add_scatter(x=an["ts"], y=an["nivel"], mode="markers", name="anomalia",
+                            marker=dict(color="red", symbol="x", size=8))
+            fig.update_layout(height=380, margin=dict(t=10), legend=dict(orientation="h"), yaxis_title="nível (m)")
+            st.plotly_chart(fig, width="stretch")
+        st.subheader("Últimos alertas")
+        st.dataframe(alr.tail(50).iloc[::-1], width="stretch", hide_index=True)
+
+    painel_tempo_real()

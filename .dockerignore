@@ -1,0 +1,9 @@
+.venv/
+.git/
+**/__pycache__/
+.pytest_cache/
+models/
+data/raw/
+data/processed/stream.db*
+docs/
+*.egg-info/
