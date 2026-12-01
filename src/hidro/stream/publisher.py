@@ -16,7 +16,7 @@ import pandas as pd
 import paho.mqtt.client as mqtt
 
 from hidro.eval.run_experiments import TRAIN_FRAC, load_all
-from hidro.prep.clean import ROOT
+from hidro.stream.config import MQTT_HOST, MQTT_PORT, connect
 
 
 def apply_faults(vals: dict[str, np.ndarray], faults: list[str], s1h: dict[str, float]) -> None:
@@ -39,8 +39,8 @@ def apply_faults(vals: dict[str, np.ndarray], faults: list[str], s1h: dict[str, 
 
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--host", default="localhost")
-    ap.add_argument("--port", type=int, default=1883)
+    ap.add_argument("--host", default=MQTT_HOST)
+    ap.add_argument("--port", type=int, default=MQTT_PORT)
     ap.add_argument("--rate", type=float, default=5, help="ticks (passos de 5 min) por segundo; acima de ~10 o assinante pode perder mensagens QoS 0")
     ap.add_argument("--start", type=int, default=0, help="tick inicial dentro do periodo de teste")
     ap.add_argument("--ticks", type=int, default=600)
@@ -58,7 +58,7 @@ def main() -> None:
     apply_faults(vals, a.fault, s1h)
 
     c = mqtt.Client(mqtt.CallbackAPIVersion.VERSION2)
-    c.connect(a.host, a.port)
+    connect(c, a.host, a.port)
     c.loop_start()
     print(f"publicando {len(series)} estacoes, {a.ticks} ticks a {a.rate}/s (falhas: {a.fault or 'nenhuma'})")
     for t in range(a.start, min(a.start + a.ticks, len(idx))):

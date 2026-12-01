@@ -17,7 +17,7 @@ flowchart LR
     F["Injeção de falhas<br/>(só no teste)"] --> E
     E --> G["Métricas<br/>hidro.eval"]
     C --> P["Publicador MQTT<br/>(replay)"] --> M(("Mosquitto")) --> S["Assinante + detector online"]
-    S --> H["Dashboard Streamlit"]
+    S --> DB[("SQLite<br/>leituras e alertas")] --> H["Dashboard Streamlit"]
     G --> H
 ```
 
@@ -29,13 +29,29 @@ src/hidro/prep/     limpeza (grade de 5 min, sem imputar lacunas) e atributos
 src/hidro/faults/   injeção de falhas: spike, stuck-at, drift, noise, missing
 src/hidro/models/   Isolation Forest, LOF, Autoencoder (MLP)
 src/hidro/eval/     métricas e experimentos (run_experiments.py)
-src/hidro/stream/   detector online, publicador e assinante MQTT
+src/hidro/stream/   detector online, publicador e assinante MQTT, treino dos modelos do
+                    streaming (train.py) e persistência em SQLite (store.py)
 app/dashboard.py    dashboard Streamlit
 scripts/            download e preparação dos dados
-tests/              testes (injeção, causalidade dos atributos, ausência de vazamento)
+tests/              testes (injeção, causalidade, ausência de vazamento, paridade lote × streaming, SQLite)
+Dockerfile, docker-compose.yml   stack completa em containers
 results/            tabelas geradas pelos experimentos
 docs/               relatório técnico
 ```
+
+## Início rápido com Docker (demo completa)
+
+Requer só Docker. Sobe o broker MQTT, treina os modelos do streaming, inicia o assinante e o dashboard:
+
+```bash
+docker compose up -d --build            # dashboard em http://localhost:8501 (aba "Tempo real (MQTT)")
+docker compose run --rm publisher       # dispara a demo: replay com 3 falhas injetadas (~80 s)
+docker compose logs -f subscriber       # acompanha os ALERTAS no terminal
+docker compose down                     # encerra (os eventos ficam no volume stream-db; -v apaga)
+```
+
+A aba "Tempo real" atualiza sozinha a cada 2 s. Cada execução do assinante é gravada no SQLite com um id próprio,
+então o histórico de demos anteriores não se perde.
 
 ## Instalação
 
@@ -72,16 +88,23 @@ pytest                                             # testes
 streamlit run app/dashboard.py
 ```
 
-### 4. Demo em tempo real (MQTT)
+### 4. Demo em tempo real (MQTT), sem Docker para o Python
 ```bash
-docker run -d --name mosquitto -p 1883:1883 eclipse-mosquitto:2 \
-  mosquitto -c /mosquitto-no-auth.conf             # ou: docker compose up -d
+docker compose up -d mosquitto                     # só o broker (ou: docker run -d -p 1883:1883 eclipse-mosquitto:2 mosquitto -c /mosquitto-no-auth.conf)
+python -m hidro.stream.train                       # treina os modelos do streaming em segundos (se ainda não existirem)
 python -m hidro.stream.subscriber                  # terminal 1: detecção online + alertas
-python -m hidro.stream.publisher --rate 20 --ticks 600 \
-  --fault stuck:DCRS-00001:150:60 \
-  --fault missing:DCRS-00070:300:40                # terminal 2: replay com falhas ao vivo
+python -m hidro.stream.publisher --rate 5 --ticks 400 \
+  --fault stuck:DCRS-00093:100:80 \
+  --fault missing:DCRS-00070:250:60 \
+  --fault spike:DCRS-00012:330:1                   # terminal 2: replay com falhas ao vivo
 ```
-O assinante imprime `ALERTA` quando um sensor congela (`stuck`) ou fica sem comunicar (`missing`), e grava os eventos em `data/processed/stream_eventos.jsonl`, lidos pela aba "Tempo real" do dashboard.
+O assinante imprime `ALERTA` quando um sensor foge do padrão (anomalia) ou fica sem comunicar (`sem comunicacao`),
+publica o alerta em `guaiba/<estacao>/alerta` e grava leituras e alertas no SQLite `data/processed/stream.db`
+(tabelas `execucoes`, `leituras` e `alertas`), lido pela aba "Tempo real" do dashboard.
+
+Variáveis de ambiente: `MQTT_HOST`, `MQTT_PORT` e `HIDRO_DB` (caminho do SQLite).
+`python -m hidro.stream.train` gera os mesmos modelos de `run_experiments` (mesmos dados, semente e limiar),
+sem refazer os experimentos nem alterar `results/`.
 
 ## Metodologia (resumo)
 

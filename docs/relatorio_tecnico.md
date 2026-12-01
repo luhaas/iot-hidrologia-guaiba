@@ -167,17 +167,25 @@ Estrutura do código (`src/hidro/`):
 | `models/detectors.py` | Interface única `fit`/`score` para os três modelos |
 | `eval/run_experiments.py`, `eval/metrics.py` | Experimentos, ablações, métricas |
 | `stream/detector.py`, `publisher.py`, `subscriber.py` | Detecção online via MQTT |
+| `stream/store.py`, `stream/config.py`, `stream/train.py` | Persistência dos eventos em SQLite, configuração por variáveis de ambiente e treino rápido dos modelos do streaming |
+| `Dockerfile`, `docker-compose.yml` | Stack completa em containers: broker, treino, assinante e dashboard |
 | `app/dashboard.py` | Dashboard Streamlit |
-| `tests/test_pipeline.py` | Testes: rótulos de injeção, não sobreposição, causalidade dos atributos, treino intacto |
+| `tests/test_pipeline.py`, `tests/test_stream.py` | Testes: rótulos de injeção, não sobreposição, causalidade dos atributos, treino intacto, paridade lote × streaming e gravação no SQLite |
 
 ### 3.1 Funcionalidades
 
 1. **Consulta e qualidade das estações:** relatório de ausências, duplicatas, lacunas, trechos repetidos e valores implausíveis por estação.
 2. **Detecção por IA:** três modelos com scores por leitura e comparação entre eles.
-3. **Streaming MQTT.** O publicador reproduz a telemetria no tópico `guaiba/<estacao>/nivel` (payload JSON), com falhas injetáveis ao vivo (`--fault tipo:estacao:tick:duracao`). O assinante mantém um buffer por estação, calcula os **mesmos atributos** do treino, pontua com o Isolation Forest e publica alertas em `guaiba/<estacao>/alerta`. Também vigia **silêncio de comunicação** (sem mensagem por ≥15 min).
-4. **Dashboard** com cinco abas: mapa das estações, séries com pontos sinalizados e falhas injetadas, comparação de modelos e ablações, qualidade dos dados e tempo real. A interface distingue *anomalia detectada* (suspeita) de falha confirmada; **nenhuma falha é dada como confirmada**, pois não há fonte externa de confirmação.
+3. **Streaming MQTT.** O publicador reproduz a telemetria no tópico `guaiba/<estacao>/nivel` (payload JSON), com falhas injetáveis ao vivo (`--fault tipo:estacao:tick:duracao`). O assinante mantém um buffer por estação, calcula os **mesmos atributos** do treino, pontua com o Isolation Forest e publica alertas em `guaiba/<estacao>/alerta`. Também vigia **silêncio de comunicação** (sem mensagem por ≥15 min). Leituras e alertas são gravados em **SQLite** (tabelas `execucoes`, `leituras` e `alertas`, em modo WAL para o dashboard ler enquanto o assinante escreve), e cada execução recebe um id, preservando o histórico das demonstrações.
+4. **Dashboard** com cinco abas (a de tempo real se atualiza sozinha a cada 2 s, lendo o SQLite): mapa das estações, séries com pontos sinalizados e falhas injetadas, comparação de modelos e ablações, qualidade dos dados e tempo real. A interface distingue *anomalia detectada* (suspeita) de falha confirmada; **nenhuma falha é dada como confirmada**, pois não há fonte externa de confirmação.
 
-### 3.2 Demonstração em tempo real
+### 3.2 Implantação em containers
+
+A solução inteira sobe com `docker compose up -d --build`: o broker **Mosquitto** (com *healthcheck*), um serviço `train` que treina uma vez os Isolation Forest do streaming (`python -m hidro.stream.train`, que reproduz exatamente os modelos de `run_experiments`, sem alterar `results/`), o **assinante** e o **dashboard** (porta 8501). O **publicador** é disparado sob demanda (`docker compose run --rm publisher`). Todos os serviços Python usam a mesma imagem; modelos e banco ficam em volumes nomeados, e o endereço do broker vem de variáveis de ambiente (`MQTT_HOST`, `MQTT_PORT`, `HIDRO_DB`), então o mesmo código roda localmente e em containers. O assinante tenta reconectar ao broker caso suba antes dele.
+
+Na execução da demonstração em containers, as 4.705 mensagens publicadas geraram 3.445 leituras pontuadas (as demais estão no aquecimento do buffer ou têm atributos incompletos), o mesmo número obtido passando as leituras diretamente ao detector, sem broker: nenhuma mensagem foi perdida a 5 passos/s.
+
+### 3.3 Demonstração em tempo real
 
 Replay de 400 passos de 12 estações, com três falhas injetadas ao vivo:
 

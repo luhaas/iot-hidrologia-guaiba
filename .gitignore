@@ -8,3 +8,4 @@ data/interim/
 .DS_Store
 /models/
 *.egg-info/
+data/processed/stream.db*

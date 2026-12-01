@@ -1,5 +1,62 @@
+# Stack completa: broker MQTT, treino dos modelos, assinante (detector online) e dashboard.
+#   docker compose up -d --build          sobe tudo; dashboard em http://localhost:8501
+#   docker compose run --rm publisher     dispara a demo (replay com 3 falhas injetadas)
+#   docker compose logs -f subscriber     acompanha os ALERTAS
+x-app: &app
+  image: hidro-guaiba:latest  # construida pelo servico train
+  pull_policy: never
+  environment:
+    MQTT_HOST: mosquitto
+    MQTT_PORT: "1883"
+    HIDRO_DB: /app/data/stream/stream.db
+  volumes:
+    - models:/app/models          # modelos treinados (compartilhados entre servicos)
+    - stream-db:/app/data/stream  # SQLite dos eventos (persiste entre execucoes)
+
 services:
   mosquitto:
     image: eclipse-mosquitto:2
-    ports: ["1883:1883"]
     command: mosquitto -c /mosquitto-no-auth.conf
+    ports: ["1883:1883"]
+    healthcheck:
+      test: ["CMD", "mosquitto_sub", "-t", "$$SYS/#", "-C", "1", "-W", "3"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  train:  # roda uma vez: treina os Isolation Forest do streaming (pula se ja existirem)
+    <<: *app
+    build: .
+    pull_policy: build
+    command: python -m hidro.stream.train
+    restart: "no"
+
+  subscriber:
+    <<: *app
+    command: python -m hidro.stream.subscriber
+    depends_on:
+      mosquitto: {condition: service_healthy}
+      train: {condition: service_completed_successfully}
+    restart: unless-stopped
+
+  dashboard:
+    <<: *app
+    ports: ["8501:8501"]
+    depends_on:
+      train: {condition: service_completed_successfully}
+    restart: unless-stopped
+
+  publisher:  # so roda sob demanda: docker compose run --rm publisher
+    <<: *app
+    profiles: ["demo"]
+    command: >
+      python -m hidro.stream.publisher --rate 5 --ticks 400
+      --fault stuck:DCRS-00093:100:80
+      --fault missing:DCRS-00070:250:60
+      --fault spike:DCRS-00012:330:1
+    depends_on:
+      mosquitto: {condition: service_healthy}
+
+volumes:
+  models:
+  stream-db:
